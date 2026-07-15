@@ -1,0 +1,14 @@
+# Virtual environments
+.venv/
+venv/
+
+# Data — large, regenerable
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# OS
+.DS_Store

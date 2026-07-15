@@ -1,0 +1,54 @@
+__merge__: ../../api/comp_method.yaml
+name: "graft_mcv"
+label: GraftMCV
+summary: "Self-calibrated graft of graph-diffusion and low-rank denoising, tuned by molecular cross-validation."
+description: |
+    GraftMCV adapts the modelling backbone of Young et al.'s ImputePGTA (a coupled
+    hidden-Markov model that reconstructs a dense signal from ultra-low-pass, thinned
+    observations) to single-cell denoising. Three ideas transfer:
+
+    1. Known thinning likelihood. The observed counts are a binomial thinning of the
+       latent expression, so every hyperparameter is selected against a held-out
+       re-thinning of the training counts (molecular cross-validation), i.e. against
+       the benchmark's own noise model rather than a heuristic proxy.
+    2. Grafting complementary evidence. Following ImputePGTA's phaseGrafter (which
+       fuses short- and long-read evidence), GraftMCV convexly combines a LOCAL
+       graph-diffusion estimate (borrowing strength across neighbouring cells, the
+       analogue of Young's sibling embryos sharing parental haplotypes) with a GLOBAL
+       low-rank estimate (the coarse cell-state backbone).
+    3. Self-calibration. Molecular cross-validation chooses the representation
+       (sqrt/log), diffusion depth, neighbourhood size, graft weight and rank per
+       dataset. MAGIC is the special case (sqrt, weight 1, fixed depth); the graft is
+       a strict generalisation tuned to the exact metrics.
+references:
+  doi: 10.1101/2025.11.07.25339763
+links:
+  documentation: https://github.com/openproblems-bio/task_denoising
+  repository: https://github.com/openproblems-bio/task_denoising
+info:
+  preferred_normalization: counts
+  variants:
+    graft_mcv:
+arguments:
+  - name: "--n_mcv"
+    type: integer
+    default: 2
+    description: Number of independent molecular-cross-validation re-thinnings used to score hyperparameters.
+  - name: "--npca"
+    type: integer
+    default: 20
+    description: Number of principal components used to build the cell-cell diffusion graph.
+resources:
+  - type: python_script
+    path: script.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        pip: [scanpy, scikit-learn, scipy, numpy]
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, highmem, highcpu]
